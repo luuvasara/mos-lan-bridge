@@ -1,0 +1,29 @@
+#!/bin/bash
+# Functions MOS calls for the LAN Bridge plugin.
+# MOS starts plugins at boot with a short PATH; the program is named in full.
+export PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Before MOS starts Docker: br0 keeps its card's hardware address when the
+# containers' ports join it.
+mos_start() {
+	/usr/bin/plugins/mos-lan-bridge boot
+}
+
+# Docker and libvirt run: the guard, when the network is on br0.
+mos_start_after_services() {
+	/usr/bin/plugins/mos-lan-bridge start
+}
+
+install() {
+	/usr/bin/plugins/mos-lan-bridge start
+}
+
+plugin_update() {
+	/usr/bin/plugins/mos-lan-bridge restart
+}
+
+# The containers go back to MOS's own network. When they cannot, a notification
+# says what is left and what to do.
+uninstall() {
+	/usr/bin/plugins/mos-lan-bridge uninstall
+}
