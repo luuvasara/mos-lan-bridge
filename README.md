@@ -4,6 +4,10 @@
 
 A plugin for [MOS](https://docs.mos-official.net/), the Modular Operating System for servers and homelabs: containers on your home network that the server can reach too, and they the server. It makes Docker's network `br0` a [bridge network](https://docs.docker.com/engine/network/drivers/bridge/) on MOS's own bridge `br0`, and keeps it so.
 
+## Why this plugin
+
+MOS 0.6.4 gives a container with its own address on your network an `ipvlan` or `macvlan` network. With both, the server and that container [do not reach each other](https://docs.docker.com/engine/network/drivers/ipvlan/), although other devices on the network reach both. A reverse proxy or a monitor on the server then cannot reach the containers beside it, and such a container cannot use a service of its own server.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/screenshot-1-dark.png"><img src="images/screenshot-1.png" alt="The page: the network and each container and VM on it" width="900"></picture>
 
 *The network, each container and VM on it, and whether the server reaches them.*
@@ -14,7 +18,7 @@ A plugin for [MOS](https://docs.mos-official.net/), the Modular Operating System
 
 ## When to use it
 
-MOS gives containers with their own address an `ipvlan` or `macvlan` network. With both, the server and its containers [do not reach each other](https://docs.docker.com/engine/network/drivers/ipvlan/). That matters when something on the server has to reach such a container, or the other way round, ex. a reverse proxy on the server, or a container that asks a service of the server. On the bridge each container also has a hardware address of its own, which a router can tell apart.
+Use it when something on the server has to reach a container with its own address, or the other way round. On the bridge each container also has a hardware address of its own, which a router can tell apart.
 
 A virtual machine on `br0` usually reaches `ipvlan` containers already (in our test, with a stand-in for the machine), so a VM alone is no reason for this plugin.
 
