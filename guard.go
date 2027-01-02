@@ -151,10 +151,36 @@ func pass(seen string) error {
 	f, err := lock("op.lock", false)
 	if err != nil {
 		// A change is running; it takes care of the network itself.
-		return nil
+		return errChanging
 	}
 	defer f.Close()
 	return passLocked(seen)
+}
+
+// errChanging: no look, as a change holds the lock.
+var errChanging = errors.New("a change is running")
+
+// unseen is why a look could not be made at all: nothing was checked or put
+// back, and nothing further down says so.
+type unseen struct{ error }
+
+// noteLook says once that the guard cannot look, once more when the reason
+// changes, and once when it can again. last is the reason said before.
+func noteLook(last string, err error) string {
+	var u unseen
+	switch {
+	case errors.Is(err, errChanging):
+	case errors.As(err, &u):
+		if u.Error() != last {
+			tell("The guard cannot look at br0, so ports are not put back after a network restart: "+u.Error()+
+				". Check that the boot stick can be read and the server's network is up; the guard keeps trying.", "warning")
+		}
+		return u.Error()
+	case last != "":
+		tell("The guard can look at br0 again and puts ports back after a network restart.", "normal")
+		return ""
+	}
+	return last
 }
 
 // passLocked is pass for a caller that holds op.lock.
@@ -163,8 +189,11 @@ func passLocked(seen string) error {
 		return nil
 	}
 	s, err := adopt()
-	if err != nil || !s.On {
-		return err
+	if err != nil {
+		return unseen{err}
+	}
+	if !s.On {
+		return nil
 	}
 	state, err := readState()
 	if err != nil {
@@ -173,11 +202,11 @@ func passLocked(seen string) error {
 	}
 	all, err := links()
 	if err != nil {
-		return err
+		return unseen{err}
 	}
 	members, err := br0Members()
 	if err != nil {
-		return err
+		return unseen{err}
 	}
 	ok, why := ready(all, members)
 	if ok {
@@ -810,6 +839,7 @@ func daemon() error {
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	seen := "the start of the guard"
+	blind := ""
 	for {
 		recoverCutOff()
 		restored, err := autoRestore()
@@ -822,9 +852,11 @@ func daemon() error {
 				return nil
 			}
 		}
-		if err := pass(seen); err != nil {
+		err = pass(seen)
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
+		blind = noteLook(blind, err)
 		seen = "the kernel's report of a change"
 		select {
 		case <-stop:
