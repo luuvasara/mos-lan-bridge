@@ -4,7 +4,7 @@ export default {
   name: 'lan-bridge',
   displayName: 'LAN Bridge',
   description: 'Containers, server and VMs reach each other on your LAN.',
-  version: '2027.101.1',
+  version: '2027.102.1',
   // Empty: the Plugins page then draws the package's icon.png, the picture the hub shows.
   icon: '',
   author: 'luuvasara',
